@@ -27,11 +27,16 @@ The figure below shows the UML Sequence diagram for the ``checkSC()`` method inv
   <img src="UML-Sequence-diagram.png" alt="UML Class diagram" width="400">
 </p>
 
-In the abstract layer, an implementation of the ``checkSC()`` method for an abstract transaction and a single configuration is provided. For a single configuration, no additional implementation of this method is required in actual smart contracts. For multiple configurations, you need to overload the ``checkSC()`` method in the specific smart contract class for additional verification rule configurations. 
+The energy-exchange example registers an ordered list of verification rules
+for each supported concrete transaction class. The shared `checkSC()` method
+selects a configuration from the transaction's runtime class and stops at
+the first failed rule. A null transaction or an unregistered class returns
+`false`. A concrete contract can register a new transaction type without
+adding a verification overload.
 
-A specific smart contract contains a single list of verification rule objects and a list of configurations for each transaction type supported by that smart contract. The smart contract's execution for the basic transaction type is performed using methods implemented in an abstract class. Support for additional transaction types is implemented using overloaded methods in the specific smart contract. The flow of transaction validation is as follows. Calling the ``checkSC()`` method with a transaction as a parameter selects the overloaded ``checkSC()`` method appropriate for the object type of that transaction. The polymorphism feature of the object-oriented approach is used. The list of verification rules for the considered transaction type is then iterated, and the ``runRule()`` method is called on each of the verification rule objects in that configuration.
-
-Generally, as a result of running the ``checkSC()`` method, a logical value of true or false is obtained, indicating whether the conditions for executing the transaction are met or not.
+The existing `TransactionGrid` and `TransactionCross` overloads delegate
+to the shared verifier so clients compiled against v1.1 can still call those
+entry points. The UML sequence diagram above documents the v1.1 flow.
 
 ## Illustrative example
 
@@ -60,7 +65,7 @@ Whereas for transaction type ``TransactionCross``, the following rules are verif
 
 ## Tests
 
-Using the SmarTS v2.0 package, for the ``ExchangeEnergyContract`` smart contract class, the ``TestExchangeEnergySC`` testing class was implemented, which inherits from the ``AbstractTestConfigSC`` class. The ``TestExchangeEnergySC`` class implements the ``initiateTransactions()`` method, which invokes all the necessary transaction classes to test all types of verified transactions. According to the ``k+1`` testing method, for a smart contract with k verification rules, k+1 test transactions must be prepared. For each transaction type, one test transaction contains correct values for all verification rules. The next k transactions contain correct values for k-1 verification rules and one incorrect value for one verification rule. In each of these k test transactions, a different parameter is set to an incorrect value to test each verification rule individually. In the case of the ``ExchangeEnergyContract`` smart contract, there are three transaction types with the following numbers of verification rules: TransactionIn - 3, TransactionCross - 4, TransactionGrid - 5. Therefore, a total of 15 test transactions was prepared.
+Using the SmarTS v2.0 package, for the ``ExchangeEnergyContract`` smart contract class, the ``TestExchangeEnergySC`` testing class was implemented, which inherits from the ``AbstractTestConfigSC`` class. The ``TestExchangeEnergySC`` class implements the ``initiateTransactions()`` method, which invokes all the necessary transaction classes to test all types of verified transactions. According to the ``k+1`` testing method, for a smart contract with k verification rules, k+1 test transactions must be prepared. For each transaction type, one test transaction contains correct values for all verification rules. The next k transactions contain correct values for k-1 verification rules and one incorrect value for one verification rule. In each of these k test transactions, a different parameter is set to an incorrect value to test each verification rule individually. In the case of the ``ExchangeEnergyContract`` smart contract, there are three transaction types with the following numbers of verification rules: TransactionIn - 3, TransactionGrid - 4, TransactionCross - 5. Therefore, a total of 15 test transactions was prepared.
 
 ## Running the Example
 
@@ -75,3 +80,11 @@ The figure below shows the results of executing the test suite for the ``Exchang
 </p>
 
 The tests run all test cases for all transaction types verified by the ``ExchangeEnergyContract`` smart contract. The figure above shows only a fragment of the test execution for the ``TransactionIn`` and ``TransactionGrid`` transaction kinds. The entire execution outcome includes test results for all transaction types, including the ``TransactionCross`` transaction type.
+
+## Prototype verification
+
+Run `bash experiments/run-validation.sh` with Java 21 (including the
+`jdk.compiler` module), Python 3, Git and the upstream `v1.1` tag available
+locally. It replays the published suite on both versions, runs a client
+compiled against v1.1 on the prototype, checks registry behavior and
+compares adding the same fourth transaction type in temporary copies.

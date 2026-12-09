@@ -1,0 +1,14 @@
+import sContracts.ExchangeEnergyContract;
+import sContracts.TransactionReserve;
+
+class FourthTypeClient {
+    public static void main(String[] args) {
+        var contract = new ExchangeEnergyContract();
+        if (!contract.checkSC(new TransactionReserve(500, 1000))
+                || contract.checkSC(new TransactionReserve(0, 1000))
+                || contract.checkSC(new TransactionReserve(500, 100))) {
+            throw new AssertionError("Unexpected reserve transaction verification");
+        }
+        System.out.println("Fourth transaction type: 3/3 PASS");
+    }
+}
