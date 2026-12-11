@@ -6,7 +6,7 @@ import sContracts.Transaction;
 import sContracts.TransactionGrid;
 
 /************************************
- *  Author: Tomasz Górski
+ *  Author: dr Tomasz Górski
  *  e-mail: tomasz.gorski@ieee.org
  ************************************/
 public final class TargetNeedGreaterEqualQuantity implements VerificationRule {
