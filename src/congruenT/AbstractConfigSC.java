@@ -42,24 +42,36 @@ public abstract class AbstractConfigSC {
     }
 
     public boolean checkSC(AbstractTransaction transaction) {
+        return verify(transaction).accepted();
+    }
+
+    /**
+     * Reports the first failed rule. Legacy contracts retain their first-list
+     * selection and pass inputs to their rules as in v2.0.
+     */
+    public VerificationResult verify(AbstractTransaction transaction) {
         if (registeredConfigurations == null) {
             return checkRules(configurations.get(0), transaction);
         }
         if (transaction == null) {
-            return false;
+            return new VerificationResult(VerificationResult.Outcome.NULL_TRANSACTION, null);
         }
         List<VerificationRule> rules = registeredConfigurations.get(transaction.getClass());
-        return rules != null && checkRules(rules, transaction);
+        if (rules == null) {
+            return new VerificationResult(VerificationResult.Outcome.UNREGISTERED_TRANSACTION_TYPE, null);
+        }
+        return checkRules(rules, transaction);
     }
 
-    private boolean checkRules(List<VerificationRule> rules, AbstractTransaction transaction) {
-        boolean correct = false;
+    private VerificationResult checkRules(List<VerificationRule> rules, AbstractTransaction transaction) {
+        if (rules.isEmpty()) {
+            return new VerificationResult(VerificationResult.Outcome.NO_RULES_CONFIGURED, null);
+        }
         for (VerificationRule rule : rules) {
-            correct = rule.runRule(transaction);
-            if (!correct) {
-                break;
+            if (!rule.runRule(transaction)) {
+                return new VerificationResult(VerificationResult.Outcome.RULE_FAILED, rule.ruleId());
             }
         }
-        return correct;
+        return new VerificationResult(VerificationResult.Outcome.ACCEPTED, null);
     }
 }

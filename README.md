@@ -88,3 +88,14 @@ Run `bash experiments/run-validation.sh` with Java 21 (including the
 locally. It replays the published suite on both versions, runs a client
 compiled against v1.1 on the prototype, checks registry behavior and
 compares adding the same fourth transaction type in temporary copies.
+
+## Verification diagnostics in the v3.0 prototype
+
+Use `verify(transaction)` to obtain a `VerificationResult` with an
+`outcome()` and, for `RULE_FAILED`, a `failedRuleId()`. By default the rule
+identifier is the implementing Java class name. Override `ruleId()` to
+provide a stable domain identifier, especially for lambdas or wrappers.
+The verifier stops at the first rejection. Existing `checkSC()` callers
+still receive a boolean. Registry-based contracts also distinguish null
+inputs and unregistered types. Legacy contracts retain first-list
+selection, and an empty legacy list reports `NO_RULES_CONFIGURED`.
