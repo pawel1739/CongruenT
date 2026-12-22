@@ -12,8 +12,8 @@ import vRules.TargetEqualsGrid;
 
 class DiagnosticChecks {
     private static final class GridContract extends AbstractConfigSC {
-        GridContract(VerificationRule first, VerificationRule second) {
-            super(new Configuration(TransactionGrid.class, List.of(first, second)));
+        GridContract(VerificationRule... rules) {
+            super(new Configuration(TransactionGrid.class, List.of(rules)));
         }
     }
 
@@ -57,6 +57,36 @@ class DiagnosticChecks {
                 "Existing overload rejects the invalid transaction");
         require(new AbstractConfigSC() {}.verify(validGrid).outcome() ==
                 VerificationResult.Outcome.NO_RULES_CONFIGURED, "Empty legacy configuration");
+
+        calls.clear();
+        var distinct = new TracedRule(new vRules.SourceDiffersFromTarget(), calls);
+        var middleFailure = new GridContract(distinct, quantity, target);
+        require(middleFailure.verify(invalidGrid).equals(
+                new VerificationResult(VerificationResult.Outcome.RULE_FAILED, quantity.ruleId())),
+                "Report failure in the middle of the list");
+        require(calls.equals(List.of(distinct.ruleId(), quantity.ruleId())),
+                "Run the successful prefix and the failing rule only");
+
+        var customRejection = new VerificationRule() {
+            @Override
+            public boolean runRule(AbstractTransaction transaction) {
+                return false;
+            }
+
+            @Override
+            public String ruleId() {
+                calls.add("ruleId");
+                return null;
+            }
+        };
+        var customContract = new GridContract(customRejection);
+        calls.clear();
+        require(!customContract.checkSC(invalidGrid) && calls.isEmpty(),
+                "Boolean verification never consults diagnostic metadata");
+        require(customContract.verify(invalidGrid).equals(new VerificationResult(
+                VerificationResult.Outcome.RULE_FAILED, customRejection.getClass().getName())),
+                "Missing diagnostic identifier falls back to the rule class");
+        require(calls.equals(List.of("ruleId")), "Structured verification consults the identifier once");
 
         System.out.println("Diagnostic checks: PASS");
     }

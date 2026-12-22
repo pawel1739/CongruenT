@@ -96,6 +96,7 @@ Use `verify(transaction)` to obtain a `VerificationResult` with an
 identifier is the implementing Java class name. Override `ruleId()` to
 provide a stable domain identifier, especially for lambdas or wrappers.
 The verifier stops at the first rejection. Existing `checkSC()` callers
-still receive a boolean. Registry-based contracts also distinguish null
+still receive a boolean independently of diagnostic identifiers. If a custom
+identifier is null or blank, the structured result uses the rule class name. Registry-based contracts also distinguish null
 inputs and unregistered types. Legacy contracts retain first-list
 selection, and an empty legacy list reports `NO_RULES_CONFIGURED`.

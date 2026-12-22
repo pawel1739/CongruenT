@@ -42,7 +42,8 @@ public abstract class AbstractConfigSC {
     }
 
     public boolean checkSC(AbstractTransaction transaction) {
-        return verify(transaction).accepted();
+        List<VerificationRule> rules = rulesFor(transaction);
+        return rules != null && !rules.isEmpty() && firstFailedRule(rules, transaction) == null;
     }
 
     /**
@@ -50,28 +51,40 @@ public abstract class AbstractConfigSC {
      * selection and pass inputs to their rules as in v2.0.
      */
     public VerificationResult verify(AbstractTransaction transaction) {
-        if (registeredConfigurations == null) {
-            return checkRules(configurations.get(0), transaction);
-        }
-        if (transaction == null) {
-            return new VerificationResult(VerificationResult.Outcome.NULL_TRANSACTION, null);
-        }
-        List<VerificationRule> rules = registeredConfigurations.get(transaction.getClass());
+        List<VerificationRule> rules = rulesFor(transaction);
         if (rules == null) {
-            return new VerificationResult(VerificationResult.Outcome.UNREGISTERED_TRANSACTION_TYPE, null);
+            var outcome = transaction == null
+                    ? VerificationResult.Outcome.NULL_TRANSACTION
+                    : VerificationResult.Outcome.UNREGISTERED_TRANSACTION_TYPE;
+            return new VerificationResult(outcome, null);
         }
-        return checkRules(rules, transaction);
-    }
-
-    private VerificationResult checkRules(List<VerificationRule> rules, AbstractTransaction transaction) {
         if (rules.isEmpty()) {
             return new VerificationResult(VerificationResult.Outcome.NO_RULES_CONFIGURED, null);
         }
+        VerificationRule failedRule = firstFailedRule(rules, transaction);
+        if (failedRule == null) {
+            return new VerificationResult(VerificationResult.Outcome.ACCEPTED, null);
+        }
+        String id = failedRule.ruleId();
+        if (id == null || id.isBlank()) {
+            id = failedRule.getClass().getName();
+        }
+        return new VerificationResult(VerificationResult.Outcome.RULE_FAILED, id);
+    }
+
+    private List<VerificationRule> rulesFor(AbstractTransaction transaction) {
+        if (registeredConfigurations == null) {
+            return Objects.requireNonNull(configurations.get(0));
+        }
+        return transaction == null ? null : registeredConfigurations.get(transaction.getClass());
+    }
+
+    private VerificationRule firstFailedRule(List<VerificationRule> rules, AbstractTransaction transaction) {
         for (VerificationRule rule : rules) {
             if (!rule.runRule(transaction)) {
-                return new VerificationResult(VerificationResult.Outcome.RULE_FAILED, rule.ruleId());
+                return rule;
             }
         }
-        return new VerificationResult(VerificationResult.Outcome.ACCEPTED, null);
+        return null;
     }
 }
