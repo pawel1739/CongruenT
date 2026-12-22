@@ -81,22 +81,51 @@ The figure below shows the results of executing the test suite for the ``Exchang
 
 The tests run all test cases for all transaction types verified by the ``ExchangeEnergyContract`` smart contract. The figure above shows only a fragment of the test execution for the ``TransactionIn`` and ``TransactionGrid`` transaction kinds. The entire execution outcome includes test results for all transaction types, including the ``TransactionCross`` transaction type.
 
-## Prototype verification
+## Verification diagnostics in CongruenT v3.0
 
-Run `bash experiments/run-validation.sh` with Java 21 (including the
-`jdk.compiler` module), Python 3, Git and the upstream `v1.1` tag available
-locally. It replays the published suite on both versions, runs a client
-compiled against v1.1 on the prototype, checks registry behavior and
-compares adding the same fourth transaction type in temporary copies.
+Existing clients can continue calling `checkSC(transaction)` for a boolean
+decision. To receive a structured outcome, call `verify(transaction)`.
 
-## Verification diagnostics in the v3.0 prototype
+```java
+import congruenT.VerificationResult;
+import sContracts.ExchangeEnergyContract;
+import sContracts.TransactionGrid;
 
-Use `verify(transaction)` to obtain a `VerificationResult` with an
-`outcome()` and, for `RULE_FAILED`, a `failedRuleId()`. By default the rule
-identifier is the implementing Java class name. Override `ruleId()` to
-provide a stable domain identifier, especially for lambdas or wrappers.
-The verifier stops at the first rejection. Existing `checkSC()` callers
-still receive a boolean independently of diagnostic identifiers. If a custom
-identifier is null or blank, the structured result uses the rule class name. Registry-based contracts also distinguish null
-inputs and unregistered types. Legacy contracts retain first-list
-selection, and an empty legacy list reports `NO_RULES_CONFIGURED`.
+class VerifyGridTransaction {
+    public static void main(String[] args) {
+        var contract = new ExchangeEnergyContract();
+        var transaction = new TransactionGrid(500, 1000, 2500, 0, 10, 100, 2000, 3000);
+        VerificationResult result = contract.verify(transaction);
+        System.out.println(result.outcome());      // RULE_FAILED
+        System.out.println(result.failedRuleId()); // vRules.TargetEqualsGrid
+    }
+}
+```
+
+The example has a positive quantity and sufficient source surplus. Its
+target identifier differs from the grid identifier, so the grid-target
+rule rejects the transaction. The verifier stops at the first rejection
+in the configured order. In registry mode, `verify()` distinguishes null
+inputs and unregistered runtime classes. Legacy configurations retain the
+first-list behavior, and an empty legacy list reports `NO_RULES_CONFIGURED`.
+
+Custom rules can override `ruleId()` to return a stable identifier.
+The default and the fallback for a null or blank identifier are the rule's
+Java class name. `checkSC()` makes its decision without reading this metadata.
+
+## Reproduce the validation
+
+From the repository root, run `bash experiments/run-validation.sh` with
+Java 21 (including the `jdk.compiler` module), Python 3, Git, and Bash.
+The script also needs the upstream `v1.1` tag. To fetch it if needed:
+
+```bash
+git fetch https://github.com/drGorski/CongruenT.git tag v1.1
+bash experiments/run-validation.sh
+```
+
+The script replays the 15 published cases, checks legacy calls, and compares
+adding a fourth transaction type in temporary copies. It checks the
+structured outcomes for each published input and tests how reordering two
+failing rules changes the reported reason. It also checks termination after
+the first failure and keeps Boolean decisions independent of rule identifiers.
