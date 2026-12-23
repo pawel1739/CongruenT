@@ -26,8 +26,10 @@ java -m jdk.compiler/com.sun.tools.javac.Main -cp "$work_dir/baseline" \
 echo "Client compiled against v1.1, running on prototype"
 java -cp "$work_dir/current:$work_dir/client" LegacyClient
 java -m jdk.compiler/com.sun.tools.javac.Main -cp "$work_dir/current" \
-    -d "$work_dir/client" experiments/RegistryChecks.java experiments/DiagnosticChecks.java experiments/PublishedDiagnosticChecks.java
+    -d "$work_dir/client" experiments/RegistryChecks.java experiments/DiagnosticChecks.java \
+    experiments/PublishedDiagnosticChecks.java experiments/LibraryLendingChecks.java
 java -cp "$work_dir/current:$work_dir/client" RegistryChecks
 java -cp "$work_dir/current:$work_dir/client" DiagnosticChecks
 java -cp "$work_dir/current:$work_dir/client" PublishedDiagnosticChecks
+java -cp "$work_dir/current:$work_dir/client" LibraryLendingChecks
 python3 experiments/compare-fourth-type.py
