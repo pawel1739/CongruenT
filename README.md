@@ -113,6 +113,34 @@ Custom rules can override `ruleId()` to return a stable identifier.
 The default and the fallback for a null or blank identifier are the rule's
 Java class name. `checkSC()` makes its decision without reading this metadata.
 
+### Convert a library-lending rejection into a user message
+
+The library-lending example uses application-defined identifiers. The
+calling application can retain the identifier in its logs and choose
+the wording it displays to the borrower:
+
+```java
+static String loanMessage(congruenT.VerificationResult result) {
+    if (result.accepted()) {
+        return "Loan request accepted.";
+    }
+    if (result.outcome() != congruenT.VerificationResult.Outcome.RULE_FAILED) {
+        return "The loan request could not be verified.";
+    }
+    return switch (result.failedRuleId()) {
+        case "COPY_AVAILABLE" -> "This copy is unavailable.";
+        case "BORROWER_WITHIN_LIMIT" -> "You have reached the borrowing limit.";
+        default -> "The loan request was rejected.";
+    };
+}
+```
+
+Pass the result of `verify(request)` to `loanMessage()`. The verifier
+returns the identifier of the first failed rule in the configured order.
+In the [library-lending checks](experiments/LibraryLendingChecks.java),
+reversing two failing rules changes which message applies and the request
+is rejected in both orders.
+
 ## Reproduce the validation
 
 From the repository root, run `bash experiments/run-validation.sh` with
@@ -129,3 +157,5 @@ adding a fourth transaction type in temporary copies. It checks the
 structured outcomes for each published input and tests how reordering two
 failing rules changes the reported reason. It also checks termination after
 the first failure and keeps Boolean decisions independent of rule identifiers.
+The five library-lending runs check caller-defined identifiers, the loan
+limit boundary, exact invocation order, and agreement with `checkSC()`.
