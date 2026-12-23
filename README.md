@@ -81,7 +81,7 @@ The figure below shows the results of executing the test suite for the ``Exchang
 
 The tests run all test cases for all transaction types verified by the ``ExchangeEnergyContract`` smart contract. The figure above shows only a fragment of the test execution for the ``TransactionIn`` and ``TransactionGrid`` transaction kinds. The entire execution outcome includes test results for all transaction types, including the ``TransactionCross`` transaction type.
 
-## Verification diagnostics in CongruenT v3.0
+## Verification diagnostics in CongruenT v2.1
 
 Existing clients can continue calling `checkSC(transaction)` for a boolean
 decision. To receive a structured outcome, call `verify(transaction)`.
